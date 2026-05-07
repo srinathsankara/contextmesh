@@ -78,3 +78,10 @@ export function getDb(): Database.Database {
 export function dbPath(): string {
   return DB_PATH;
 }
+
+export function closeDb(): void {
+  if (_db) {
+    _db.close();
+    _db = null;
+  }
+}

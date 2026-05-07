@@ -121,7 +121,8 @@ export function listDecisions(limit = 20): Decision[] {
 // ── Get single decision by ID ──────────────────────────────────────────────
 export function getDecisionById(id: string): Decision | null {
   const db = getDb();
-  return db.prepare("SELECT * FROM decisions WHERE id = ?").get(id) as Decision | null;
+  const row = db.prepare("SELECT * FROM decisions WHERE id = ?").get(id);
+  return (row as Decision) ?? null;   // better-sqlite3 returns undefined (not null) on no match
 }
 
 // ── Update outcome of a decision ──────────────────────────────────────────
