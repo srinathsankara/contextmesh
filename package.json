@@ -1,0 +1,33 @@
+{
+  "name": "contextmesh",
+  "version": "1.0.0",
+  "description": "The missing memory layer for your team and AI agents",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "ingest": "tsx src/cli/ingest.ts",
+    "query": "tsx src/cli/query.ts"
+  },
+  "bin": {
+    "contextmesh": "./dist/index.js"
+  },
+  "keywords": ["mcp", "ai", "memory", "knowledge-graph", "context", "agents"],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.95.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "better-sqlite3": "^12.9.0",
+    "dotenv": "^17.4.2",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^25.6.0",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.3"
+  }
+}

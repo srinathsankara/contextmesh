@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ContextMesh – Whiteboard Explainer</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#ffffff;overflow:hidden;font-family:'Caveat',cursive}
+
+/* ── Progress bar ──────────────────────────── */
+#pb{position:fixed;bottom:0;left:0;height:5px;background:#e85d4a;width:0%;z-index:200;border-radius:0 3px 0 0}
+#slide-ctr{position:fixed;bottom:14px;right:20px;font-family:'Caveat',cursive;font-size:20px;color:#bbb;z-index:200}
+
+/* ── Hand cursor ───────────────────────────── */
+#hand{position:fixed;width:70px;height:88px;pointer-events:none;z-index:150;
+  transition:left .55s cubic-bezier(.4,0,.2,1),top .55s cubic-bezier(.4,0,.2,1);
+  transform:rotate(-25deg);transform-origin:12px 8px}
+
+/* ── Scene container ───────────────────────── */
+.scene{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .5s ease}
+.scene.active{opacity:1;pointer-events:all}
+
+/* ── SVG draw animation ────────────────────── */
+@keyframes dash{to{stroke-dashoffset:0}}
+@keyframes fillIn{from{fill-opacity:0}to{fill-opacity:1}}
+@keyframes typeOn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes popIn{0%{transform:scale(0) rotate(-8deg);opacity:0}65%{transform:scale(1.12) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+.draw{stroke-dashoffset:var(--len);animation:dash var(--dur,.8s) ease var(--del,0s) forwards}
+.fill{fill-opacity:0;animation:fillIn var(--dur,.4s) ease var(--del,0s) forwards}
+.type{clip-path:inset(0 100% 0 0);animation:typeOn var(--dur,.9s) steps(30,end) var(--del,0s) forwards}
+.pop{opacity:0;animation:popIn var(--dur,.5s) cubic-bezier(.4,0,.2,1) var(--del,0s) forwards}
+.up{opacity:0;animation:slideUp var(--dur,.5s) ease var(--del,0s) forwards}
+</style>
+</head>
+<body>
+
+<div id="pb"></div>
+<div id="slide-ctr">1 / 6</div>
+
+<!-- ═══ HAND CURSOR ═══ -->
+<div id="hand" style="left:640px;top:340px">
+<svg viewBox="0 0 70 88" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Marker -->
+  <rect x="27" y="0" width="14" height="36" rx="4" fill="#222"/>
+  <rect x="27" y="0" width="14" height="10" rx="3" fill="#e85d4a"/>
+  <rect x="27" y="9" width="14" height="3" fill="#b03020"/>
+  <polygon points="34,36 28,50 40,50" fill="#111"/>
+  <polygon points="34,50 32,55 36,55" fill="#666"/>
+  <!-- Fist / hand -->
+  <path d="M14,46 C10,42 10,34 16,32 L28,30 L40,30 L52,32 C58,34 58,42 54,46 L52,72 C52,76 49,78 46,78 L22,78 C19,78 16,76 16,72 Z" fill="#FDDBB4"/>
+  <path d="M22,46 C22,40 24,36 28,33" stroke="#e8c4a0" stroke-width="1.2" fill="none"/>
+  <path d="M30,46 C30,38 32,34 36,31" stroke="#e8c4a0" stroke-width="1.2" fill="none"/>
+  <path d="M38,46 C38,40 40,36 44,33" stroke="#e8c4a0" stroke-width="1.2" fill="none"/>
+  <path d="M45,47 C45,43 47,40 50,38" stroke="#e8c4a0" stroke-width="1.2" fill="none"/>
+  <!-- Nail highlights -->
+  <ellipse cx="25" cy="34" rx="3" ry="4" fill="#f5d5b8" stroke="#e8c4a0" stroke-width=".8"/>
+  <ellipse cx="33" cy="32" rx="3" ry="4" fill="#f5d5b8" stroke="#e8c4a0" stroke-width=".8"/>
+  <ellipse cx="41" cy="32" rx="3" ry="4" fill="#f5d5b8" stroke="#e8c4a0" stroke-width=".8"/>
+  <ellipse cx="48" cy="34" rx="3" ry="4" fill="#f5d5b8" stroke="#e8c4a0" stroke-width=".8"/>
+</svg>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 1 — The Problem
+═══════════════════════════════════════════════════ -->
+<div class="scene active" id="s1">
+<svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+
+  <!-- Title -->
+  <text x="640" y="72" font-family="Caveat,cursive" font-size="52" font-weight="700" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:1.2s;--del:.3s">Every great team decision...</text>
+
+  <!-- ── Left stick figure (happy) ── -->
+  <!-- Head circle -->
+  <circle cx="220" cy="210" r="42" fill="white" stroke="#2d2d2d" stroke-width="3"
+    stroke-dasharray="264" class="draw" style="--len:264;--dur:.9s;--del:1.6s"/>
+  <!-- Eyes -->
+  <circle cx="206" cy="204" r="5" fill="#2d2d2d" class="pop" style="--del:2.6s"/>
+  <circle cx="234" cy="204" r="5" fill="#2d2d2d" class="pop" style="--del:2.65s"/>
+  <!-- Smile -->
+  <path d="M206 224 Q220 238 234 224" fill="none" stroke="#2d2d2d" stroke-width="2.5"
+    stroke-dasharray="42" class="draw" style="--len:42;--dur:.4s;--del:2.7s"/>
+  <!-- Hair strands -->
+  <path d="M195 178 Q198 165 205 170" fill="none" stroke="#2d2d2d" stroke-width="2"
+    stroke-dasharray="20" class="draw" style="--len:20;--dur:.3s;--del:2.5s"/>
+  <path d="M220 170 Q222 157 228 163" fill="none" stroke="#2d2d2d" stroke-width="2"
+    stroke-dasharray="18" class="draw" style="--len:18;--dur:.3s;--del:2.52s"/>
+  <!-- Body -->
+  <line x1="220" y1="252" x2="220" y2="370" stroke="#2d2d2d" stroke-width="3"
+    stroke-dasharray="118" class="draw" style="--len:118;--dur:.6s;--del:2.8s"/>
+  <!-- Arms (excited - raised) -->
+  <path d="M220,290 L155,245" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="72" class="draw" style="--len:72;--dur:.4s;--del:3.0s"/>
+  <path d="M220,290 L290,248" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="74" class="draw" style="--len:74;--dur:.4s;--del:3.1s"/>
+  <!-- Legs -->
+  <path d="M220,370 L185,450" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="82" class="draw" style="--len:82;--dur:.4s;--del:3.2s"/>
+  <path d="M220,370 L258,450" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="82" class="draw" style="--len:82;--dur:.4s;--del:3.25s"/>
+  <!-- Feet -->
+  <path d="M185,450 L165,455" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="22" class="draw" style="--len:22;--dur:.2s;--del:3.3s"/>
+  <path d="M258,450 L278,455" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="22" class="draw" style="--len:22;--dur:.2s;--del:3.32s"/>
+
+  <!-- ── Speech bubble ── -->
+  <path d="M280,130 L580,130 Q605,130 605,155 L605,295 Q605,320 580,320 L380,320 L345,355 L355,320 L280,320 Q255,320 255,295 L255,155 Q255,130 280,130 Z"
+    fill="#fff9c4" stroke="#f5a623" stroke-width="3"
+    stroke-dasharray="940" class="draw" style="--len:940;--dur:1.4s;--del:3.5s"/>
+  <path d="M280,130 L580,130 Q605,130 605,155 L605,295 Q605,320 580,320 L380,320 L345,355 L355,320 L280,320 Q255,320 255,295 L255,155 Q255,130 280,130 Z"
+    fill="#fff9c4" class="fill" style="--dur:.3s;--del:4.9s"/>
+  <text x="430" y="192" font-family="Caveat,cursive" font-size="24" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:.7s;--del:5.0s">We chose Postgres</text>
+  <text x="430" y="220" font-family="Caveat,cursive" font-size="24" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:.5s;--del:5.4s">over MongoDB.</text>
+  <text x="430" y="262" font-family="Caveat,cursive" font-size="26" fill="#e85d4a" text-anchor="middle" font-weight="700"
+    class="type" style="--dur:.6s;--del:5.7s">ACID was critical!</text>
+
+  <!-- ── Time arrow ── -->
+  <path d="M650 350 C720 310 860 310 940 350" fill="none" stroke="#aaa" stroke-width="2.5"
+    stroke-dasharray="320" class="draw" style="--len:320;--dur:.8s;--del:6.3s"/>
+  <polygon points="938,338 954,356 926,360" fill="#aaa" class="pop" style="--del:7.1s"/>
+  <text x="800" y="298" font-family="Caveat,cursive" font-size="26" fill="#999" text-anchor="middle"
+    class="up" style="--del:6.5s">6 months later...</text>
+
+  <!-- ── Right stick figure (confused) ── -->
+  <circle cx="1060" cy="210" r="42" fill="white" stroke="#2d2d2d" stroke-width="3"
+    stroke-dasharray="264" class="draw" style="--len:264;--dur:.9s;--del:7.2s"/>
+  <!-- X eyes -->
+  <path d="M1047 196 L1059 208 M1059 196 L1047 208" stroke="#2d2d2d" stroke-width="3"
+    stroke-dasharray="38" class="draw" style="--len:38;--dur:.3s;--del:8.2s"/>
+  <path d="M1063 196 L1075 208 M1075 196 L1063 208" stroke="#2d2d2d" stroke-width="3"
+    stroke-dasharray="38" class="draw" style="--len:38;--dur:.3s;--del:8.3s"/>
+  <!-- Wavy worried mouth -->
+  <path d="M1048 230 Q1055 222 1062 230 Q1069 238 1076 230" fill="none" stroke="#2d2d2d" stroke-width="2.5"
+    stroke-dasharray="36" class="draw" style="--len:36;--dur:.4s;--del:8.5s"/>
+  <!-- Sweat drop -->
+  <path d="M1090 184 Q1097 173 1103 184 Q1103 195 1097 193 Q1090 195 1090 184Z"
+    fill="#93c5fd" class="pop" style="--del:8.6s"/>
+  <!-- Body -->
+  <line x1="1060" y1="252" x2="1060" y2="370" stroke="#2d2d2d" stroke-width="3"
+    stroke-dasharray="118" class="draw" style="--len:118;--dur:.6s;--del:8.8s"/>
+  <!-- Shrug arms -->
+  <path d="M1060,295 L990,310" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="72" class="draw" style="--len:72;--dur:.4s;--del:9.0s"/>
+  <path d="M1060,295 L1130,310" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="72" class="draw" style="--len:72;--dur:.4s;--del:9.1s"/>
+  <!-- Upturned palms (shrug) -->
+  <path d="M990,310 L978,298" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="18" class="draw" style="--len:18;--dur:.2s;--del:9.2s"/>
+  <path d="M1130,310 L1142,298" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="18" class="draw" style="--len:18;--dur:.2s;--del:9.22s"/>
+  <!-- Legs -->
+  <path d="M1060,370 L1022,450" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="82" class="draw" style="--len:82;--dur:.4s;--del:9.3s"/>
+  <path d="M1060,370 L1098,450" stroke="#2d2d2d" stroke-width="3" fill="none"
+    stroke-dasharray="82" class="draw" style="--len:82;--dur:.4s;--del:9.35s"/>
+
+  <!-- Big ? marks -->
+  <text x="1135" y="168" font-family="Caveat,cursive" font-size="60" fill="#e85d4a" font-weight="700"
+    class="pop" style="--del:9.5s">?</text>
+  <text x="1176" y="128" font-family="Caveat,cursive" font-size="44" fill="#e85d4a" font-weight="700"
+    class="pop" style="--del:9.7s">?</text>
+  <text x="1210" y="158" font-family="Caveat,cursive" font-size="32" fill="#e85d4a" font-weight="700"
+    class="pop" style="--del:9.9s">?</text>
+
+  <!-- Punchline -->
+  <text x="640" y="620" font-family="Caveat,cursive" font-size="48" font-weight="700" fill="#e85d4a" text-anchor="middle"
+    class="type" style="--dur:1s;--del:10.2s">The WHY... is gone. Forever. 💨</text>
+
+</svg>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 2 — 3 Pain Points
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s2">
+<svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+
+  <text x="640" y="72" font-family="Caveat,cursive" font-size="48" font-weight="700" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:1s;--del:.2s">Sound familiar? 😬</text>
+
+  <!-- Card 1: Multi-platform chat messages -->
+  <rect x="40" y="100" width="360" height="520" rx="16" fill="white" stroke="#e85d4a" stroke-width="3"
+    stroke-dasharray="1760" class="draw" style="--len:1760;--dur:1.2s;--del:.5s"/>
+
+  <!-- Card mini-header -->
+  <text x="220" y="140" font-family="Caveat,cursive" font-size="19" fill="#999" text-anchor="middle"
+    class="up" style="--del:.8s">The decision lives everywhere...</text>
+
+  <!-- ── Slack bubble ── -->
+  <g class="pop" style="--del:1.2s">
+    <!-- Slack brand pill -->
+    <rect x="58" y="153" width="70" height="22" rx="11" fill="#4A154B"/>
+    <text x="93" y="168" font-family="Caveat,cursive" font-size="15" fill="white" text-anchor="middle" font-weight="700"># Slack</text>
+    <!-- bubble background -->
+    <rect x="58" y="180" width="308" height="62" rx="12" fill="#f3eef8" stroke="#4A154B" stroke-width="1.5"/>
+    <!-- message text -->
+    <text x="74" y="202" font-family="Caveat,cursive" font-size="18" fill="#4A154B" font-weight="700">@dev: picking Postgres</text>
+    <text x="74" y="226" font-family="Caveat,cursive" font-size="18" fill="#4A154B" font-weight="700">for auth-service ✅  — <tspan fill="#9b59b6">3 yrs ago</tspan></text>
+  </g>
+
+  <!-- ── Teams bubble ── -->
+  <g class="pop" style="--del:1.8s">
+    <!-- Teams brand pill -->
+    <rect x="58" y="258" width="80" height="22" rx="11" fill="#5059C9"/>
+    <text x="98" y="273" font-family="Caveat,cursive" font-size="15" fill="white" text-anchor="middle" font-weight="700">⬡ Teams</text>
+    <!-- bubble background -->
+    <rect x="58" y="285" width="308" height="62" rx="12" fill="#eef0fd" stroke="#5059C9" stroke-width="1.5"/>
+    <!-- message text -->
+    <text x="74" y="307" font-family="Caveat,cursive" font-size="18" fill="#3d3dab" font-weight="700">Meeting notes: ACID critical,</text>
+    <text x="74" y="331" font-family="Caveat,cursive" font-size="18" fill="#3d3dab" font-weight="700">rejected MongoDB 🚫  — <tspan fill="#5059C9">Sprint 4</tspan></text>
+  </g>
+
+  <!-- ── Email bubble ── -->
+  <g class="pop" style="--del:2.4s">
+    <!-- Email brand pill -->
+    <rect x="58" y="363" width="76" height="22" rx="11" fill="#D44638"/>
+    <text x="96" y="378" font-family="Caveat,cursive" font-size="15" fill="white" text-anchor="middle" font-weight="700">✉ Email</text>
+    <!-- bubble background -->
+    <rect x="58" y="390" width="308" height="62" rx="12" fill="#fdecea" stroke="#D44638" stroke-width="1.5"/>
+    <!-- message text -->
+    <text x="74" y="412" font-family="Caveat,cursive" font-size="18" fill="#b31412" font-weight="700">Re: DB choice — see MySQL</text>
+    <text x="74" y="436" font-family="Caveat,cursive" font-size="18" fill="#b31412" font-weight="700">thread for context... 📧</text>
+  </g>
+
+  <!-- Card punchline -->
+  <text x="220" y="496" font-family="Caveat,cursive" font-size="27" fill="#e85d4a" text-anchor="middle" font-weight="700"
+    class="type" style="--dur:.8s;--del:3.0s">"It's all in the... Slack?"</text>
+  <text x="220" y="536" font-family="Caveat,cursive" font-size="27" fill="#e85d4a" text-anchor="middle" font-weight="700"
+    class="type" style="--dur:.7s;--del:3.3s">Wait — which channel? 😵</text>
+  <text x="220" y="592" font-family="Caveat,cursive" font-size="19" fill="#888" text-anchor="middle"
+    class="up" style="--del:3.6s">New hire, day 1 😅</text>
+
+  <!-- Card 2: Robot knows nothing -->
+  <rect x="460" y="100" width="360" height="520" rx="16" fill="white" stroke="#4a90d9" stroke-width="3"
+    stroke-dasharray="1760" class="draw" style="--len:1760;--dur:1.2s;--del:1.0s"/>
+  <!-- Robot face -->
+  <rect x="540" y="155" width="160" height="140" rx="18" fill="white" stroke="#2d2d2d" stroke-width="2.5"
+    stroke-dasharray="600" class="draw" style="--len:600;--dur:1s;--del:2.5s"/>
+  <!-- Antenna -->
+  <line x1="620" y1="155" x2="620" y2="128" stroke="#2d2d2d" stroke-width="2.5"
+    stroke-dasharray="27" class="draw" style="--len:27;--del:3.5s"/>
+  <circle cx="620" cy="122" r="8" fill="white" stroke="#e85d4a" stroke-width="2.5"
+    stroke-dasharray="50" class="draw" style="--len:50;--del:3.6s"/>
+  <circle cx="620" cy="122" r="4" fill="#e85d4a" class="pop" style="--del:3.7s"/>
+  <!-- Robot eyes (LED squares) -->
+  <rect x="558" y="182" width="32" height="28" rx="4" fill="white" stroke="#4a90d9" stroke-width="2"
+    stroke-dasharray="120" class="draw" style="--len:120;--del:3.6s"/>
+  <rect x="650" y="182" width="32" height="28" rx="4" fill="white" stroke="#4a90d9" stroke-width="2"
+    stroke-dasharray="120" class="draw" style="--len:120;--del:3.7s"/>
+  <rect x="563" y="187" width="22" height="18" rx="2" fill="#e0e7ff" class="fill" style="--del:4.0s"/>
+  <rect x="655" y="187" width="22" height="18" rx="2" fill="#e0e7ff" class="fill" style="--del:4.05s"/>
+  <!-- Robot mouth (flat line) -->
+  <line x1="575" y1="270" x2="665" y2="270" stroke="#2d2d2d" stroke-width="3"
+    stroke-dasharray="90" class="draw" style="--len:90;--del:4.0s"/>
+  <!-- Thought cloud (empty) -->
+  <circle cx="720" cy="178" r="10" fill="white" stroke="#ddd" stroke-width="1.5"
+    stroke-dasharray="63" class="draw" style="--len:63;--del:4.2s"/>
+  <circle cx="736" cy="162" r="14" fill="white" stroke="#ddd" stroke-width="1.5"
+    stroke-dasharray="88" class="draw" style="--len:88;--del:4.3s"/>
+  <circle cx="756" cy="148" r="20" fill="#f8f8f8" stroke="#ddd" stroke-width="1.5"
+    stroke-dasharray="126" class="draw" style="--len:126;--del:4.4s"/>
+  <text x="756" y="155" font-family="Caveat,cursive" font-size="22" fill="#ccc" text-anchor="middle">∅</text>
+  <!-- Card text -->
+  <text x="640" y="360" font-family="Caveat,cursive" font-size="24" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:.7s;--del:4.6s">AI agent starts every</text>
+  <text x="640" y="392" font-family="Caveat,cursive" font-size="24" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:.5s;--del:4.9s">session knowing</text>
+  <text x="640" y="440" font-family="Caveat,cursive" font-size="44" fill="#4a90d9" text-anchor="middle" font-weight="700"
+    class="pop" style="--del:5.1s">NOTHING. 🤷</text>
+  <text x="640" y="510" font-family="Caveat,cursive" font-size="20" fill="#888" text-anchor="middle"
+    class="up" style="--del:5.3s">Claude Code, Cursor, Copilot...</text>
+
+  <!-- Card 3: Circular debate -->
+  <rect x="880" y="100" width="360" height="520" rx="16" fill="white" stroke="#7ab648" stroke-width="3"
+    stroke-dasharray="1760" class="draw" style="--len:1760;--dur:1.2s;--del:1.5s"/>
+  <!-- Circular arrow (infinite loop) -->
+  <path d="M1060,170 A90,90 0 1 1 1059,170" fill="none" stroke="#7ab648" stroke-width="3"
+    stroke-dasharray="566" class="draw" style="--len:566;--dur:1.4s;--del:3.0s"/>
+  <polygon points="1060,160 1050,175 1070,175" fill="#7ab648" class="pop" style="--del:4.4s"/>
+  <!-- Sprint labels around circle -->
+  <text x="1060" y="168" font-family="Caveat,cursive" font-size="14" fill="#888" text-anchor="middle"
+    class="up" style="--del:4.5s">Sprint 5</text>
+  <text x="1060" y="256" font-family="Caveat,cursive" font-size="13" fill="#888" text-anchor="middle"
+    class="up" style="--del:4.55s">Sprint 8</text>
+  <text x="972" y="213" font-family="Caveat,cursive" font-size="13" fill="#888" text-anchor="middle"
+    class="up" style="--del:4.6s">Sprint 12</text>
+  <text x="1148" y="213" font-family="Caveat,cursive" font-size="13" fill="#888" text-anchor="middle"
+    class="up" style="--del:4.65s">Sprint 19</text>
+  <!-- Center text -->
+  <text x="1060" y="208" font-family="Caveat,cursive" font-size="20" fill="#2d2d2d" text-anchor="middle" font-weight="700"
+    class="up" style="--del:4.8s">Redis or</text>
+  <text x="1060" y="232" font-family="Caveat,cursive" font-size="20" fill="#2d2d2d" text-anchor="middle" font-weight="700"
+    class="up" style="--del:4.85s">Memcached?</text>
+  <!-- Card text -->
+  <text x="1060" y="370" font-family="Caveat,cursive" font-size="26" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:.7s;--del:5.4s">Same debate,</text>
+  <text x="1060" y="406" font-family="Caveat,cursive" font-size="26" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:.5s;--del:5.7s">every sprint.</text>
+  <text x="1060" y="454" font-family="Caveat,cursive" font-size="40" fill="#e85d4a" text-anchor="middle" font-weight="700"
+    class="pop" style="--del:5.9s">AGAIN. 😩</text>
+
+  <!-- Bottom label -->
+  <text x="640" y="680" font-family="Caveat,cursive" font-size="28" fill="#555" text-anchor="middle"
+    class="up" style="--del:6.2s">All because the WHY was never written down.</text>
+
+</svg>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 3 — Introducing ContextMesh
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s3">
+<svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+
+  <text x="640" y="72" font-family="Caveat,cursive" font-size="36" fill="#888" text-anchor="middle"
+    class="type" style="--dur:.8s;--del:.2s">— introducing —</text>
+
+  <!-- Brain draws itself (large, center-left) -->
+  <g transform="translate(120,110)">
+    <!-- Main brain outline -->
+    <path d="M280,50 C320,10 380,15 395,60 C420,55 450,75 442,108 C465,115 472,142 452,158 C468,178 460,210 434,216 C428,242 400,255 372,240 C358,258 330,264 308,250 C288,268 255,262 242,244 C214,250 188,237 185,216 C158,213 143,186 160,164 C140,146 142,112 168,103 C165,68 192,50 228,55 C238,20 266,8 280,50Z"
+      fill="none" stroke="#2d2d2d" stroke-width="3.5" stroke-linecap="round"
+      stroke-dasharray="1400" class="draw" style="--len:1400;--dur:2.2s;--del:.5s"/>
+    <!-- Brain fill -->
+    <path d="M280,50 C320,10 380,15 395,60 C420,55 450,75 442,108 C465,115 472,142 452,158 C468,178 460,210 434,216 C428,242 400,255 372,240 C358,258 330,264 308,250 C288,268 255,262 242,244 C214,250 188,237 185,216 C158,213 143,186 160,164 C140,146 142,112 168,103 C165,68 192,50 228,55 C238,20 266,8 280,50Z"
+      fill="#fef3c7" class="fill" style="--dur:.5s;--del:2.7s"/>
+    <!-- Brain wrinkles -->
+    <path d="M185,140 C205,125 235,132 228,155" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round"
+      stroke-dasharray="80" class="draw" style="--len:80;--dur:.4s;--del:2.8s"/>
+    <path d="M252,108 C275,90 305,108 292,135" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round"
+      stroke-dasharray="90" class="draw" style="--len:90;--dur:.5s;--del:3.0s"/>
+    <path d="M220,172 C248,158 275,175 262,198" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round"
+      stroke-dasharray="80" class="draw" style="--len:80;--dur:.4s;--del:3.2s"/>
+    <path d="M315,150 C340,136 366,154 352,178" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round"
+      stroke-dasharray="80" class="draw" style="--len:80;--dur:.4s;--del:3.4s"/>
+    <!-- Mesh / network inside brain -->
+    <line x1="175" y1="148" x2="265" y2="125" stroke="#6366f1" stroke-width="2" opacity=".7"
+      stroke-dasharray="96" class="draw" style="--len:96;--dur:.5s;--del:3.6s"/>
+    <line x1="265" y1="125" x2="360" y2="148" stroke="#6366f1" stroke-width="2" opacity=".7"
+      stroke-dasharray="100" class="draw" style="--len:100;--dur:.5s;--del:3.9s"/>
+    <line x1="200" y1="195" x2="310" y2="175" stroke="#6366f1" stroke-width="2" opacity=".7"
+      stroke-dasharray="115" class="draw" style="--len:115;--dur:.5s;--del:4.1s"/>
+    <line x1="310" y1="175" x2="405" y2="195" stroke="#6366f1" stroke-width="2" opacity=".7"
+      stroke-dasharray="100" class="draw" style="--len:100;--dur:.5s;--del:4.3s"/>
+    <line x1="265" y1="125" x2="310" y2="175" stroke="#e85d4a" stroke-width="2" opacity=".6"
+      stroke-dasharray="70" class="draw" style="--len:70;--dur:.4s;--del:4.5s"/>
+    <!-- Nodes -->
+    <circle cx="175" cy="148" r="8" fill="white" stroke="#6366f1" stroke-width="2.5"
+      stroke-dasharray="50" class="draw" style="--len:50;--dur:.3s;--del:4.6s"/>
+    <circle cx="175" cy="148" r="4" fill="#6366f1" class="pop" style="--del:4.8s"/>
+    <circle cx="265" cy="125" r="8" fill="white" stroke="#6366f1" stroke-width="2.5"
+      stroke-dasharray="50" class="draw" style="--len:50;--dur:.3s;--del:4.7s"/>
+    <circle cx="265" cy="125" r="4" fill="#6366f1" class="pop" style="--del:4.9s"/>
+    <circle cx="360" cy="148" r="8" fill="white" stroke="#6366f1" stroke-width="2.5"
+      stroke-dasharray="50" class="draw" style="--len:50;--dur:.3s;--del:4.8s"/>
+    <circle cx="360" cy="148" r="4" fill="#6366f1" class="pop" style="--del:5.0s"/>
+    <circle cx="310" cy="175" r="8" fill="white" stroke="#e85d4a" stroke-width="2.5"
+      stroke-dasharray="50" class="draw" style="--len:50;--dur:.3s;--del:5.1s"/>
+    <circle cx="310" cy="175" r="4" fill="#e85d4a" class="pop" style="--del:5.3s"/>
+  </g>
+
+  <!-- Big name -->
+  <text x="720" y="295" font-family="Caveat,cursive" font-size="96" font-weight="700" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:1.4s;--del:4.8s;clip-path:inset(0 100% 0 0)">ContextMesh</text>
+
+  <!-- Red squiggle underline -->
+  <path d="M355 318 C400 334 450 312 500 326 C550 340 600 316 650 330 C700 344 750 318 800 332 C850 346 900 318 940 326 C960 330 975 322 985 318"
+    fill="none" stroke="#e85d4a" stroke-width="4.5" stroke-linecap="round"
+    stroke-dasharray="660" class="draw" style="--len:660;--dur:.8s;--del:6.2s"/>
+
+  <!-- Tagline -->
+  <text x="720" y="392" font-family="Caveat,cursive" font-size="30" fill="#555" text-anchor="middle"
+    class="type" style="--dur:1s;--del:7.0s">The missing memory layer for your team &amp; AI agents 🧠</text>
+
+  <!-- Tech pills -->
+  <g class="pop" style="--del:7.8s">
+    <rect x="358" y="425" width="140" height="36" rx="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+    <text x="428" y="448" font-family="Caveat,cursive" font-size="20" fill="#3b82f6" text-anchor="middle">Open Source</text>
+  </g>
+  <g class="pop" style="--del:7.95s">
+    <rect x="516" y="425" width="140" height="36" rx="18" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+    <text x="586" y="448" font-family="Caveat,cursive" font-size="20" fill="#22c55e" text-anchor="middle">TypeScript</text>
+  </g>
+  <g class="pop" style="--del:8.1s">
+    <rect x="674" y="425" width="140" height="36" rx="18" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+    <text x="744" y="448" font-family="Caveat,cursive" font-size="20" fill="#f59e0b" text-anchor="middle">SQLite FTS5</text>
+  </g>
+  <g class="pop" style="--del:8.25s">
+    <rect x="832" y="425" width="140" height="36" rx="18" fill="#fdf4ff" stroke="#a855f7" stroke-width="2"/>
+    <text x="902" y="448" font-family="Caveat,cursive" font-size="20" fill="#a855f7" text-anchor="middle">MCP Protocol</text>
+  </g>
+
+  <!-- Stars / sparkles -->
+  <text x="300" y="300" font-size="32" class="pop" style="--del:8.5s">✨</text>
+  <text x="1020" y="290" font-size="28" class="pop" style="--del:8.6s">⭐</text>
+  <text x="1050" y="355" font-size="22" class="pop" style="--del:8.7s">✨</text>
+
+
+</svg>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 4 — How It Works (pipeline)
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s4">
+<svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+
+  <text x="640" y="68" font-family="Caveat,cursive" font-size="48" font-weight="700" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:1s;--del:.2s">How it works 👇</text>
+
+  <!-- Step 1: Raw content / document -->
+  <g class="pop" style="--del:.8s">
+    <!-- Document shape -->
+    <path d="M68,130 L198,130 L228,160 L228,480 L68,480 Z" fill="white" stroke="#2d2d2d" stroke-width="2.5"/>
+    <path d="M198,130 L198,160 L228,160" fill="none" stroke="#2d2d2d" stroke-width="2.5"/>
+    <!-- Folded corner fill -->
+    <path d="M198,130 L198,160 L228,160 Z" fill="#f3f4f6"/>
+    <!-- Ruled lines -->
+    <line x1="90" y1="190" x2="208" y2="190" stroke="#ddd" stroke-width="1.5"/>
+    <line x1="90" y1="212" x2="208" y2="212" stroke="#ddd" stroke-width="1.5"/>
+    <line x1="90" y1="234" x2="208" y2="234" stroke="#ddd" stroke-width="1.5"/>
+    <line x1="90" y1="256" x2="208" y2="256" stroke="#ddd" stroke-width="1.5"/>
+    <line x1="90" y1="278" x2="208" y2="278" stroke="#ddd" stroke-width="1.5"/>
+    <line x1="90" y1="300" x2="208" y2="300" stroke="#ddd" stroke-width="1.5"/>
+    <!-- Source labels with brand colours -->
+    <rect x="68" y="332" width="14" height="14" rx="3" fill="#4A154B"/>
+    <text x="90" y="343" font-family="Caveat,cursive" font-size="16" fill="#4A154B" font-weight="700">Slack thread</text>
+    <rect x="68" y="354" width="14" height="14" rx="3" fill="#5059C9"/>
+    <text x="90" y="365" font-family="Caveat,cursive" font-size="16" fill="#5059C9" font-weight="700">Teams meeting</text>
+    <rect x="68" y="376" width="14" height="14" rx="3" fill="#D44638"/>
+    <text x="90" y="387" font-family="Caveat,cursive" font-size="16" fill="#D44638" font-weight="700">Email thread</text>
+    <rect x="68" y="398" width="14" height="14" rx="3" fill="#24292e"/>
+    <text x="90" y="409" font-family="Caveat,cursive" font-size="16" fill="#24292e" font-weight="700">GitHub PR / Docs</text>
+  </g>
+  <text x="148" y="518" font-family="Caveat,cursive" font-size="24" fill="#2d2d2d" text-anchor="middle" font-weight="700"
+    class="up" style="--del:1.0s">Raw Content</text>
+
+  <!-- Arrow 1 -->
+  <g class="pop" style="--del:1.6s">
+    <line x1="248" y1="305" x2="338" y2="305" stroke="#2d2d2d" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="338,294 358,305 338,316" fill="#2d2d2d"/>
+    <text x="303" y="286" font-family="Caveat,cursive" font-size="18" fill="#888" text-anchor="middle">paste</text>
+  </g>
+
+  <!-- Step 2: Claude (sparkle circle) -->
+  <g class="pop" style="--del:2.0s">
+    <circle cx="480" cy="305" r="100" fill="#fffbeb" stroke="#f59e0b" stroke-width="3"/>
+    <text x="480" y="278" font-size="44" text-anchor="middle">✨</text>
+    <text x="480" y="314" font-family="Caveat,cursive" font-size="26" fill="#2d2d2d" text-anchor="middle" font-weight="700">Claude</text>
+    <text x="480" y="340" font-family="Caveat,cursive" font-size="18" fill="#888" text-anchor="middle">AI extractor</text>
+  </g>
+  <text x="480" y="440" font-family="Caveat,cursive" font-size="22" fill="#f59e0b" text-anchor="middle" font-weight="700"
+    class="up" style="--del:2.2s">claude-opus-4-5</text>
+
+  <!-- Extraction labels -->
+  <g class="up" style="--del:2.5s">
+    <text x="480" y="476" font-family="Caveat,cursive" font-size="16" fill="#888" text-anchor="middle">→ title · context · decision</text>
+    <text x="480" y="498" font-family="Caveat,cursive" font-size="16" fill="#888" text-anchor="middle">→ reasoning · alternatives · tags</text>
+  </g>
+
+  <!-- Arrow 2 -->
+  <g class="pop" style="--del:2.8s">
+    <line x1="590" y1="305" x2="680" y2="305" stroke="#2d2d2d" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="680,294 700,305 680,316" fill="#2d2d2d"/>
+    <text x="645" y="286" font-family="Caveat,cursive" font-size="18" fill="#888" text-anchor="middle">saves</text>
+  </g>
+
+  <!-- Step 3: Knowledge Graph (SQLite) -->
+  <g class="pop" style="--del:3.2s">
+    <rect x="710" y="195" width="220" height="220" rx="16" fill="white" stroke="#6366f1" stroke-width="3"/>
+    <!-- Graph nodes -->
+    <circle cx="780" cy="255" r="14" fill="#6366f1"/>
+    <circle cx="850" cy="238" r="14" fill="#e85d4a"/>
+    <circle cx="876" cy="290" r="14" fill="#7ab648"/>
+    <circle cx="810" cy="310" r="12" fill="#f59e0b"/>
+    <circle cx="870" cy="345" r="12" fill="#9b59b6"/>
+    <circle cx="755" cy="330" r="10" fill="#4a90d9"/>
+    <!-- Edges -->
+    <line x1="780" y1="255" x2="850" y2="238" stroke="#ddd" stroke-width="2"/>
+    <line x1="850" y1="238" x2="876" y2="290" stroke="#ddd" stroke-width="2"/>
+    <line x1="780" y1="255" x2="810" y2="310" stroke="#ddd" stroke-width="2"/>
+    <line x1="876" y1="290" x2="810" y2="310" stroke="#ddd" stroke-width="2"/>
+    <line x1="810" y1="310" x2="870" y2="345" stroke="#ddd" stroke-width="2"/>
+    <line x1="755" y1="330" x2="810" y2="310" stroke="#ddd" stroke-width="2"/>
+  </g>
+  <text x="820" y="450" font-family="Caveat,cursive" font-size="22" fill="#6366f1" text-anchor="middle" font-weight="700"
+    class="up" style="--del:3.4s">Knowledge Graph</text>
+  <text x="820" y="476" font-family="Caveat,cursive" font-size="17" fill="#888" text-anchor="middle"
+    class="up" style="--del:3.5s">who · what · WHY · rejected</text>
+  <text x="820" y="498" font-family="Caveat,cursive" font-size="17" fill="#888" text-anchor="middle"
+    class="up" style="--del:3.6s">SQLite + FTS5 search</text>
+
+  <!-- Arrow 3 -->
+  <g class="pop" style="--del:3.8s">
+    <line x1="940" y1="305" x2="1020" y2="305" stroke="#2d2d2d" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="1020,294 1040,305 1020,316" fill="#2d2d2d"/>
+    <text x="985" y="286" font-family="Caveat,cursive" font-size="18" fill="#888" text-anchor="middle">feeds</text>
+  </g>
+
+  <!-- Step 4: AI Agents -->
+  <g class="up" style="--del:4.2s">
+    <!-- Claude Code -->
+    <rect x="1050" y="160" width="195" height="62" rx="10" fill="#eff6ff" stroke="#6366f1" stroke-width="2.5"/>
+    <text x="1147" y="188" font-family="Caveat,cursive" font-size="19" fill="#6366f1" text-anchor="middle" font-weight="700">Claude Code</text>
+    <text x="1147" y="210" font-family="Caveat,cursive" font-size="14" fill="#888" text-anchor="middle">"I know your history" 🤖</text>
+    <!-- Cursor -->
+    <rect x="1050" y="237" width="195" height="58" rx="10" fill="#f0fdf4" stroke="#22c55e" stroke-width="2.5"/>
+    <text x="1147" y="262" font-family="Caveat,cursive" font-size="19" fill="#22c55e" text-anchor="middle" font-weight="700">Cursor</text>
+    <text x="1147" y="282" font-family="Caveat,cursive" font-size="14" fill="#888" text-anchor="middle">org-aware suggestions 🎯</text>
+    <!-- Copilot -->
+    <rect x="1050" y="310" width="195" height="58" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.5"/>
+    <text x="1147" y="335" font-family="Caveat,cursive" font-size="19" fill="#f59e0b" text-anchor="middle" font-weight="700">Any MCP Client</text>
+    <text x="1147" y="355" font-family="Caveat,cursive" font-size="14" fill="#888" text-anchor="middle">plug &amp; play 🔌</text>
+    <!-- Copilot2 -->
+    <rect x="1050" y="383" width="195" height="58" rx="10" fill="#fdf4ff" stroke="#a855f7" stroke-width="2.5"/>
+    <text x="1147" y="408" font-family="Caveat,cursive" font-size="19" fill="#a855f7" text-anchor="middle" font-weight="700">Your own agent</text>
+    <text x="1147" y="428" font-family="Caveat,cursive" font-size="14" fill="#888" text-anchor="middle">7 MCP tools ready ✅</text>
+  </g>
+
+  <!-- Bottom callout -->
+  <text x="640" y="615" font-family="Caveat,cursive" font-size="30" fill="#e85d4a" text-anchor="middle" font-weight="700"
+    class="up" style="--del:4.8s">AI agents stop guessing — they KNOW your team's history! 🎉</text>
+
+</svg>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 5 — Live Demo (terminal)
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s5">
+<svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+
+  <text x="640" y="68" font-family="Caveat,cursive" font-size="48" font-weight="700" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:1s;--del:.2s">See it in action! 🔥</text>
+
+  <!-- Terminal window -->
+  <rect x="60" y="95" width="1160" height="455" rx="16" fill="#1e1e2e" stroke="#333" stroke-width="2"
+    class="pop" style="--del:.7s"/>
+  <!-- Title bar -->
+  <rect x="60" y="95" width="1160" height="42" rx="16" fill="#2a2a3e"/>
+  <rect x="60" y="120" width="1160" height="17" fill="#2a2a3e"/>
+  <!-- Traffic lights -->
+  <circle cx="98" cy="116" r="9" fill="#ff5f57" class="pop" style="--del:.9s"/>
+  <circle cx="128" cy="116" r="9" fill="#febc2e" class="pop" style="--del:.95s"/>
+  <circle cx="158" cy="116" r="9" fill="#28c840" class="pop" style="--del:1.0s"/>
+  <text x="640" y="122" font-family="Caveat,cursive" font-size="16" fill="#666" text-anchor="middle">contextmesh — bash</text>
+  <line x1="60" y1="137" x2="1220" y2="137" stroke="#333" stroke-width="1"/>
+
+  <!-- Line 1: Ingest command -->
+  <text x="90" y="178" font-family="Courier New,monospace" font-size="16" fill="#50fa7b"
+    class="type" style="--dur:.05s;--del:1.2s">$</text>
+  <text x="108" y="178" font-family="Courier New,monospace" font-size="16" fill="#f8f8f2"
+    class="type" style="--dur:1.4s;--del:1.4s">npm run ingest -- --text "We chose Postgres over MongoDB for ACID compliance. Rejected: MongoDB (no joins), MySQL (weak JSON support)" --project "auth-service"</text>
+
+  <!-- Output 1 -->
+  <text x="90" y="212" font-family="Courier New,monospace" font-size="16" fill="#50fa7b"
+    class="type" style="--dur:.3s;--del:3.0s">✅</text>
+  <text x="120" y="212" font-family="Courier New,monospace" font-size="16" fill="#f8f8f2"
+    class="type" style="--dur:.8s;--del:3.1s">1 decision extracted and stored to memory</text>
+  <text x="90" y="234" font-family="Courier New,monospace" font-size="15" fill="#6272a4"
+    class="type" style="--dur:.6s;--del:3.6s">   title: "Database selection for auth-service"</text>
+  <text x="90" y="256" font-family="Courier New,monospace" font-size="15" fill="#6272a4"
+    class="type" style="--dur:.5s;--del:4.0s">   tags: postgres, database, architecture</text>
+
+  <!-- Divider -->
+  <line x1="90" y1="275" x2="1190" y2="275" stroke="#333" stroke-width="1"
+    class="pop" style="--del:4.3s"/>
+
+  <!-- Line 2: Query command -->
+  <text x="90" y="308" font-family="Courier New,monospace" font-size="16" fill="#50fa7b"
+    class="type" style="--dur:.05s;--del:4.5s">$</text>
+  <text x="108" y="308" font-family="Courier New,monospace" font-size="16" fill="#f8f8f2"
+    class="type" style="--dur:1.2s;--del:4.6s">npm run query -- --q "why did we pick postgres"</text>
+
+  <!-- Output 2 -->
+  <text x="90" y="345" font-family="Courier New,monospace" font-size="15" fill="#bd93f9"
+    class="type" style="--dur:.4s;--del:6.0s">DECISION:  Database selection for auth-service</text>
+  <text x="90" y="368" font-family="Courier New,monospace" font-size="15" fill="#8be9fd"
+    class="type" style="--dur:.7s;--del:6.3s">REASONING: Relational joins critical; ACID compliance required for</text>
+  <text x="90" y="389" font-family="Courier New,monospace" font-size="15" fill="#8be9fd"
+    class="type" style="--dur:.5s;--del:6.7s">           financial transactions. Team has Postgres expertise.</text>
+  <text x="90" y="412" font-family="Courier New,monospace" font-size="15" fill="#ff79c6"
+    class="type" style="--dur:.6s;--del:7.0s">REJECTED:  MongoDB (no native joins) · MySQL (weak JSON/JSONB)</text>
+  <text x="90" y="434" font-family="Courier New,monospace" font-size="15" fill="#f1fa8c"
+    class="type" style="--dur:.3s;--del:7.4s">PROJECT:   auth-service  |  SOURCE: manual  |  BY: team</text>
+  <text x="90" y="456" font-family="Courier New,monospace" font-size="15" fill="#6272a4"
+    class="type" style="--dur:.3s;--del:7.7s">DATE:      2026-05-07</text>
+
+  <!-- Cursor blink at end -->
+  <rect x="90" y="482" width="10" height="18" fill="#f8f8f2"
+    style="animation:blink 1s step-end 8s infinite;opacity:0"/>
+
+  <!-- Callout annotations -->
+  <g class="up" style="--del:8.0s">
+    <!-- Arrow to reasoning -->
+    <path d="M480 545 C480 510 360 480 280 430" fill="none" stroke="#e85d4a" stroke-width="2.5" stroke-dasharray="6,4"/>
+    <polygon points="274,424 285,436 268,440" fill="#e85d4a"/>
+    <text x="500" y="555" font-family="Caveat,cursive" font-size="22" fill="#e85d4a">Slack thread → decision captured!</text>
+  </g>
+  <g class="up" style="--del:8.3s">
+    <!-- Arrow to rejected -->
+    <path d="M900 580 C900 545 760 465 540 420" fill="none" stroke="#4a90d9" stroke-width="2.5" stroke-dasharray="6,4"/>
+    <polygon points="533,415 545,427 528,430" fill="#4a90d9"/>
+    <text x="860" y="590" font-family="Caveat,cursive" font-size="22" fill="#4a90d9">WHY rejected matters! 🔑</text>
+  </g>
+
+  <!-- Bottom: Works for any field -->
+  <text x="640" y="670" font-family="Caveat,cursive" font-size="24" fill="#555" text-anchor="middle"
+    class="up" style="--del:8.6s">Works for: Engineering · Healthcare 🏥 · Legal ⚖️ · Finance 📊 · Education 🎓</text>
+
+</svg>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 6 — CTA & Stats
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s6">
+<svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+
+  <!-- Scattered sparkles -->
+  <text x="72" y="82" font-size="28" class="pop" style="--del:.2s">⭐</text>
+  <text x="1162" y="72" font-size="24" class="pop" style="--del:.4s">⭐</text>
+  <text x="48" y="420" font-size="22" class="pop" style="--del:.6s">✨</text>
+  <text x="1192" y="440" font-size="22" class="pop" style="--del:.8s">✨</text>
+  <text x="620" y="650" font-size="26" class="pop" style="--del:5.0s">🚀</text>
+
+  <!-- Big title -->
+  <text x="640" y="90" font-family="Caveat,cursive" font-size="80" font-weight="700" fill="#2d2d2d" text-anchor="middle"
+    class="type" style="--dur:1.2s;--del:.3s">ContextMesh</text>
+
+  <!-- Animated underline squiggle -->
+  <path d="M168 108 C220 124 280 102 340 116 C400 130 460 106 520 120 C580 134 640 108 700 122 C760 136 820 108 880 122 C940 136 1000 108 1048 116 C1064 120 1080 114 1088 108"
+    fill="none" stroke="#e85d4a" stroke-width="4" stroke-linecap="round"
+    stroke-dasharray="950" class="draw" style="--len:950;--dur:.9s;--del:1.5s"/>
+
+  <!-- Tagline -->
+  <text x="640" y="162" font-family="Caveat,cursive" font-size="28" fill="#555" text-anchor="middle"
+    class="type" style="--dur:1.2s;--del:2.4s">The missing memory layer for your team &amp; AI agents 🧠</text>
+
+  <!-- 4 stat boxes drawn hand-style -->
+  <!-- Box 1: 7 MCP tools -->
+  <g class="pop" style="--del:3.0s">
+    <rect x="60" y="200" width="258" height="178" rx="16" fill="#fffbeb" stroke="#f59e0b" stroke-width="3" transform="rotate(-2 189 289)"/>
+    <text x="189" y="278" font-family="Caveat,cursive" font-size="84" font-weight="700" fill="#f59e0b" text-anchor="middle">7</text>
+    <text x="189" y="356" font-family="Caveat,cursive" font-size="22" fill="#888" text-anchor="middle">MCP tools</text>
+  </g>
+  <!-- Box 2: Infinite decisions -->
+  <g class="pop" style="--del:3.3s">
+    <rect x="340" y="194" width="258" height="188" rx="16" fill="#eff6ff" stroke="#6366f1" stroke-width="3" transform="rotate(1.5 469 288)"/>
+    <text x="469" y="282" font-family="Caveat,cursive" font-size="84" font-weight="700" fill="#6366f1" text-anchor="middle">∞</text>
+    <text x="469" y="358" font-family="Caveat,cursive" font-size="22" fill="#888" text-anchor="middle">decisions saved</text>
+  </g>
+  <!-- Box 3: 0 knowledge lost -->
+  <g class="pop" style="--del:3.6s">
+    <rect x="622" y="200" width="258" height="178" rx="16" fill="#f0fdf4" stroke="#22c55e" stroke-width="3" transform="rotate(-1 751 289)"/>
+    <text x="751" y="278" font-family="Caveat,cursive" font-size="84" font-weight="700" fill="#22c55e" text-anchor="middle">0</text>
+    <text x="751" y="356" font-family="Caveat,cursive" font-size="22" fill="#888" text-anchor="middle">knowledge lost</text>
+  </g>
+  <!-- Box 4: 2 min setup -->
+  <g class="pop" style="--del:3.9s">
+    <rect x="904" y="195" width="258" height="188" rx="16" fill="#fdf4ff" stroke="#a855f7" stroke-width="3" transform="rotate(2 1033 289)"/>
+    <text x="1033" y="278" font-family="Caveat,cursive" font-size="84" font-weight="700" fill="#a855f7" text-anchor="middle">2</text>
+    <text x="1033" y="342" font-family="Caveat,cursive" font-size="22" fill="#888" text-anchor="middle">minutes to</text>
+    <text x="1033" y="365" font-family="Caveat,cursive" font-size="22" fill="#888" text-anchor="middle">get started</text>
+  </g>
+
+  <!-- npm command box -->
+  <rect x="280" y="415" width="720" height="52" rx="10" fill="#1e1e2e" class="pop" style="--del:4.4s"/>
+  <text x="640" y="448" font-family="Courier New,monospace" font-size="20" fill="#50fa7b" text-anchor="middle"
+    class="type" style="--dur:.8s;--del:4.5s">npm i -g @contextmesh/cli &amp;&amp; npx contextmesh</text>
+
+  <!-- Big hand-drawn CTA button -->
+  <g class="pop" style="--del:5.2s">
+    <path d="M242 510 C244 502 252 498 272 496 C380 491 520 490 640 492 C760 490 900 491 1008 496 C1028 498 1036 502 1038 510 C1040 520 1034 528 1012 532 C904 538 760 540 640 538 C520 540 380 538 268 532 C248 528 240 520 242 510Z"
+      fill="#2d2d2d"/>
+    <text x="640" y="521" font-family="Caveat,cursive" font-size="26" fill="white" text-anchor="middle" font-weight="700"
+      style="opacity:1">⭐ Star on GitHub  ·  🚀 Launch on Product Hunt</text>
+  </g>
+
+  <!-- Social proof -->
+  <text x="640" y="612" font-family="Caveat,cursive" font-size="22" fill="#888" text-anchor="middle"
+    class="up" style="--del:5.8s">Open source · MIT license · Works with Claude Code, Cursor, Copilot &amp; any MCP client</text>
+
+  <!-- Small rocket doodle floating -->
+  <g class="pop" style="--del:5.5s">
+    <text x="1160" y="520" font-size="42" text-anchor="middle" style="animation:bob 2s ease-in-out 6s infinite">🚀</text>
+  </g>
+
+</svg>
+</div>
+
+<script>
+// ─── Scene timing (ms per scene) ───────────────────────────────
+var SCENES = [
+  { id:'s1', dur:13000 },   // Problem
+  { id:'s2', dur:14000 },   // Pain points
+  { id:'s3', dur:11000 },   // Intro ContextMesh
+  { id:'s4', dur:12000 },   // How it works
+  { id:'s5', dur:12000 },   // Demo
+  { id:'s6', dur:10000 },   // CTA
+];
+var TOTAL = SCENES.reduce(function(a,s){ return a+s.dur; }, 0);
+
+var cur = 0, t0 = Date.now();
+var pb  = document.getElementById('pb');
+var ctr = document.getElementById('slide-ctr');
+var hand = document.getElementById('hand');
+
+// ─── Marker hand positions per scene ──────────────────────────
+var handPaths = [
+  // s1: draw left person → bubble → arrow → right person
+  [{x:220,y:210,t:1600},{x:430,y:230,t:3500},{x:800,y:300,t:6300},{x:1060,y:210,t:7200},{x:640,y:600,t:10200}],
+  // s2: three cards
+  [{x:220,y:270,t:500},{x:620,y:305,t:1000},{x:1060,y:265,t:1500},{x:640,y:680,t:6200}],
+  // s3: brain → name
+  [{x:420,y:260,t:500},{x:620,y:295,t:4800},{x:640,y:390,t:7000}],
+  // s4: pipeline left to right
+  [{x:148,y:305,t:800},{x:480,y:305,t:2000},{x:820,y:305,t:3200},{x:1147,y:300,t:4200}],
+  // s5: terminal typing
+  [{x:90,y:178,t:1200},{x:90,y:308,t:4500},{x:640,y:580,t:8000}],
+  // s6: stat boxes → button
+  [{x:189,y:289,t:3000},{x:469,y:289,t:3300},{x:751,y:289,t:3600},{x:1033,y:289,t:3900},{x:640,y:520,t:5200}],
+];
+
+// ─── Move hand ────────────────────────────────────────────────
+function moveHand(x, y) {
+  hand.style.left = (x - 8) + 'px';
+  hand.style.top  = (y - 52) + 'px';
+}
+
+// ─── Restart CSS animations on a scene element ────────────────
+// Technique: set animation:none inline → force reflow → remove override.
+// The browser cancels the running animation and starts a fresh one
+// when the inline override is removed, respecting the CSS class rules.
+function restartSceneAnimations(sceneEl) {
+  var nodes = sceneEl.querySelectorAll('.draw,.fill,.type,.pop,.up');
+  // Step 1: cancel all running animations with inline override
+  nodes.forEach(function(node) { node.style.animation = 'none'; });
+  // Step 2: force a single reflow to flush all pending style changes
+  sceneEl.getBoundingClientRect();
+  // Step 3: remove inline override → CSS class animation restarts from scratch
+  nodes.forEach(function(node) { node.style.animation = ''; });
+}
+
+// ─── Clear any pending hand-move timers ───────────────────────
+var handTimers = [];
+function clearHandTimers() {
+  handTimers.forEach(function(id){ clearTimeout(id); });
+  handTimers = [];
+}
+
+// ─── Show scene ───────────────────────────────────────────────
+function showScene(i) {
+  clearHandTimers();
+
+  SCENES.forEach(function(s) {
+    document.getElementById(s.id).classList.remove('active');
+  });
+
+  var el = document.getElementById(SCENES[i].id);
+  el.classList.add('active');
+  ctr.textContent = (i+1) + ' / ' + SCENES.length;
+
+  // Restart all animations in the newly active scene
+  restartSceneAnimations(el);
+
+  // Schedule hand movements for this scene
+  var paths = handPaths[i] || [];
+  paths.forEach(function(p) {
+    handTimers.push(setTimeout(function() { moveHand(p.x, p.y); }, p.t));
+  });
+}
+
+// ─── Animation loop ───────────────────────────────────────────
+function tick() {
+  var elapsed = Date.now() - t0;
+  pb.style.width = Math.min(elapsed / TOTAL * 100, 100) + '%';
+
+  var acc = 0;
+  for (var i = 0; i < SCENES.length; i++) {
+    acc += SCENES[i].dur;
+    if (elapsed < acc) {
+      if (i !== cur) { cur = i; showScene(i); }
+      break;
+    }
+  }
+  if (elapsed < TOTAL) {
+    requestAnimationFrame(tick);
+  } else {
+    // Stay on last scene
+    pb.style.width = '100%';
+  }
+}
+
+// ─── Click to advance ─────────────────────────────────────────
+document.body.addEventListener('click', function() {
+  if (cur < SCENES.length - 1) {
+    var acc = 0;
+    for (var i = 0; i <= cur; i++) acc += SCENES[i].dur;
+    t0 = Date.now() - acc;
+  }
+});
+
+// ─── Keyboard navigation ──────────────────────────────────────
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'ArrowRight' || e.key === ' ') {
+    document.body.click();
+  } else if (e.key === 'ArrowLeft' && cur > 0) {
+    var acc = 0;
+    for (var i = 0; i < cur; i++) acc += SCENES[i].dur;
+    t0 = Date.now() - acc + 500;
+  }
+});
+
+// ─── Start ────────────────────────────────────────────────────
+showScene(0);
+moveHand(220, 160);
+requestAnimationFrame(tick);
+</script>
+
+</body>
+</html>
